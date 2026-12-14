@@ -9,8 +9,13 @@ import com.guardeye.app.auth.AuthRepository
 import com.guardeye.app.pairing.DevicePairingRepository
 import com.guardeye.app.signaling.FirestoreSignalingClient
 import com.guardeye.app.webrtc.TurnCredentialsProvider
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 class GuardEyeApplication : Application() {
+
+    val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     var isFirebaseConfigured: Boolean = false
         private set

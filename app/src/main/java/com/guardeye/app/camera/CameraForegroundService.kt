@@ -136,6 +136,7 @@ class CameraForegroundService : Service(), LifecycleOwner {
         cameraDeviceId = deviceId
 
         startInForeground()
+        app.pairingRepository.setCameraAutoStartEnabled(true)
         _state.update {
             it.copy(
                 isRunning = true,
@@ -174,12 +175,6 @@ class CameraForegroundService : Service(), LifecycleOwner {
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val stopIntent = PendingIntent.getService(
-            this,
-            2,
-            Intent(this, CameraForegroundService::class.java).apply { action = ACTION_STOP },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
 
         return NotificationCompat.Builder(
             this,
@@ -190,7 +185,6 @@ class CameraForegroundService : Service(), LifecycleOwner {
             .setContentText(contentText)
             .setOngoing(true)
             .setContentIntent(openAppIntent)
-            .addAction(android.R.drawable.ic_media_pause, "Stop", stopIntent)
             .build()
     }
 
@@ -300,20 +294,25 @@ class CameraForegroundService : Service(), LifecycleOwner {
                         }
                     },
                     onConnectionStateChange = { newState ->
-                        _state.update {
-                            it.copy(
-                                connectionState = newState.name,
-                                statusText = when (newState) {
-                                    PeerConnection.PeerConnectionState.CONNECTED -> "Streaming live to viewer"
-                                    PeerConnection.PeerConnectionState.DISCONNECTED,
-                                    PeerConnection.PeerConnectionState.FAILED -> "Connection interrupted"
-                                    PeerConnection.PeerConnectionState.CLOSED -> "Waiting for viewer..."
-                                    else -> "Connecting (${newState.name})..."
-                                }
-                            )
-                        }
-                        if (newState == PeerConnection.PeerConnectionState.CLOSED) {
-                            cleanupActiveCall()
+                        serviceScope.launch {
+                            if (activeSessionId != session.sessionId) return@launch
+                            _state.update {
+                                it.copy(
+                                    connectionState = newState.name,
+                                    statusText = when (newState) {
+                                        PeerConnection.PeerConnectionState.CONNECTED -> "Streaming live to viewer"
+                                        PeerConnection.PeerConnectionState.DISCONNECTED -> "Connection interrupted"
+                                        PeerConnection.PeerConnectionState.FAILED,
+                                        PeerConnection.PeerConnectionState.CLOSED -> "Waiting for viewer..."
+                                        else -> "Connecting (${newState.name})..."
+                                    }
+                                )
+                            }
+                            if (newState == PeerConnection.PeerConnectionState.CLOSED ||
+                                newState == PeerConnection.PeerConnectionState.FAILED
+                            ) {
+                                cleanupActiveCall()
+                            }
                         }
                     },
                     onRemoteVideoTrack = {}
@@ -406,11 +405,20 @@ class CameraForegroundService : Service(), LifecycleOwner {
         turnRefreshJob = null
         sessionJob?.cancel()
         sessionJob = null
+        activeSessionId = null
         activeSurfaceHelper = null
+        // Rebind CameraX without Preview BEFORE releasing WebRTC SurfaceTextureHelper
+        bindCameraUseCases()
         webRtcClient?.release()
         webRtcClient = null
-        activeSessionId = null
-        bindCameraUseCases()
+        if (_state.value.isRunning) {
+            _state.update {
+                it.copy(
+                    connectionState = "WAITING",
+                    statusText = "Waiting for viewer..."
+                )
+            }
+        }
     }
 
     private fun stopCameraMonitoring() {

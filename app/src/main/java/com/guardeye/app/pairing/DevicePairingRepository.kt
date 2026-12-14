@@ -43,6 +43,13 @@ class DevicePairingRepository(
     fun getSavedRole(): DeviceRole =
         DeviceRole.fromWire(prefs.getString(KEY_DEVICE_ROLE, DeviceRole.VIEWER.wireValue))
 
+    fun isCameraAutoStartEnabled(): Boolean =
+        prefs.getBoolean(KEY_CAMERA_AUTO_START, false)
+
+    fun setCameraAutoStartEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_CAMERA_AUTO_START, enabled).apply()
+    }
+
     suspend fun registerDevice(
         ownerUid: String,
         role: DeviceRole,
@@ -215,6 +222,7 @@ class DevicePairingRepository(
         private const val KEY_PAIRING_CODE = "local_pairing_code"
         private const val KEY_DEVICE_NAME = "local_device_name"
         private const val KEY_DEVICE_ROLE = "local_device_role"
+        private const val KEY_CAMERA_AUTO_START = "camera_auto_start_enabled"
         private const val PAIRING_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
         private val random = SecureRandom()
 
