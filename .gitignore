@@ -1,0 +1,29 @@
+# Firebase & Worker
+functions/node_modules/
+worker/node_modules/
+worker/.wrangler/
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+*.local
+
+# Android / Gradle
+.gradle/
+build/
+*/build/
+local.properties
+*.iml
+.idea/
+captures/
+.cxx/
+*.apk
+*.aab
+*.keystore
+*.jks
+keystore.properties
+
+# Firebase Android config (supply your own project's google-services.json)
+app/google-services.json
+
+# OS
+.DS_Store

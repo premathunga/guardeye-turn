@@ -1,0 +1,53 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function ownsDevice(deviceId) {
+      return exists(/databases/$(database)/documents/devices/$(deviceId)) &&
+        get(/databases/$(database)/documents/devices/$(deviceId)).data.ownerUid == request.auth.uid;
+    }
+
+    match /users/{uid} {
+      allow read, write: if isSignedIn() && request.auth.uid == uid;
+    }
+
+    match /devices/{deviceId} {
+      allow read: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if isSignedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /sessions/{sessionId} {
+      allow read: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isSignedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && ownsDevice(request.resource.data.callerDeviceId)
+        && ownsDevice(request.resource.data.calleeDeviceId);
+      allow update: if isSignedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+
+      match /callerCandidates/{candidateId} {
+        allow read, write: if isSignedIn() &&
+          get(/databases/$(database)/documents/sessions/$(sessionId)).data.ownerUid == request.auth.uid;
+      }
+
+      match /calleeCandidates/{candidateId} {
+        allow read, write: if isSignedIn() &&
+          get(/databases/$(database)/documents/sessions/$(sessionId)).data.ownerUid == request.auth.uid;
+      }
+    }
+
+    match /alerts/{alertId} {
+      allow read: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+      allow write: if false; // Written only by Cloud Functions
+    }
+  }
+}

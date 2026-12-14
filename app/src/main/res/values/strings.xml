@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">GuardEye</string>
+    <string name="camera_notification_channel_id">guardeye_camera_stream</string>
+    <string name="camera_notification_channel_name">Camera Streaming</string>
+    <string name="alerts_notification_channel_id">guardeye_alerts</string>
+    <string name="alerts_notification_channel_name">Motion and Sound Alerts</string>
+</resources>

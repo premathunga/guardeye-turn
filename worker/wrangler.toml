@@ -1,0 +1,7 @@
+name = "guardeye-turn-broker"
+main = "src/index.js"
+compatibility_date = "2024-12-01"
+
+[vars]
+FIREBASE_PROJECT_ID = "guardeye-turn"
+CLOUDFLARE_TURN_TOKEN_ID = "bb924cc4c41fca6a000b6a881d2c3e08"
